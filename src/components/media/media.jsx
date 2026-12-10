@@ -9,7 +9,7 @@ import { date, duration } from '../../utils/format.js'
 export function Hero({ wedding, film, picks, selected, select, compact = false }) {
   const reduceMotion = useReducedMotion()
   const [first, ...rest] = wedding.coupleNames.split(' & ')
-  return <section className={`cinema-hero ${compact ? 'compact' : ''}`} aria-label={compact ? 'Wedding collection' : 'Featured wedding'}>
+  return <section className={`cinema-hero ${compact ? 'compact' : 'viewer-feature'}`} aria-label={compact ? 'Wedding collection' : 'Featured wedding'}>
     <motion.img key={wedding.id} initial={reduceMotion ? false : { opacity: .35 }} animate={{ opacity: 1 }} transition={{ duration: .26 }} className="hero-background" src={wedding.cover} alt="" fetchPriority="high" />
     <div className="hero-content">
       <p className="eyebrow flex items-center gap-3">{compact ? <ShieldCheck size={15} /> : <Film size={15} />}{compact ? 'Private collection' : 'Featured wedding'}</p>
@@ -23,7 +23,7 @@ export function Hero({ wedding, film, picks, selected, select, compact = false }
       </div>
     </div>
     {picks?.length > 1 && <div className="hero-picks" aria-label="Featured collections">{picks.map((pick, index) =>
-      <button key={pick.id} type="button" aria-label={`Feature ${pick.coupleNames}`} aria-pressed={index === selected} onClick={() => select(index)} />,
+      <button key={pick.id} type="button" aria-label={`Feature ${pick.coupleNames}`} aria-pressed={index === selected} onClick={() => select(index)}><img src={pick.cover} alt="" /></button>,
     )}</div>}
   </section>
 }
@@ -41,17 +41,16 @@ export function SaveButton({ film, saved }) {
     {saved ? <Check size={17} /> : <Bookmark size={16} />}
   </button>
 }
-export function FilmCard({ film, history, saved }) {
+export function FilmCard({ film, history, saved, portrait = false }) {
   const user = useUser()
   const progress = history && user?.showProgress ? Math.min(100, history.lastPositionSeconds / (history.durationSeconds || 1) * 100) : 0
   return <article className="media-card">
     <Link className="card-link" to={`/app/watch/${film.id}`}>
-      <span className="card-art"><img loading="lazy" src={film.thumbnail} alt="" /><span className="card-play"><Play size={15} fill="currentColor" /></span>
+      <span className={`card-art${portrait ? ' card-art-portrait' : ''}`}><img loading="lazy" src={film.thumbnail} alt="" /><span className="card-play"><Play size={15} fill="currentColor" /></span>
         <span className="card-duration">{duration(film.durationSeconds)}</span>
         {progress > 0 && <span role="progressbar" aria-label={`Watch progress for ${film.title}`} aria-valuenow={Math.round(progress)} className="card-progress"><span style={{ width: `${progress}%` }} /></span>}
       </span>
-      <span className="card-title">{film.title}</span>
-      <span className="card-meta">{film.category} · {film.coupleNames} {film.status !== 'ready' ? '· Preparing' : ''}</span>
+      <span className="card-details"><span className="card-title">{film.title}</span><span className="card-meta">{film.category} · {film.coupleNames} {film.status !== 'ready' ? '· Preparing' : ''}</span></span>
     </Link>
     {film.status === 'ready' && <SaveButton film={film} saved={Boolean(saved)} />}
   </article>
@@ -59,10 +58,10 @@ export function FilmCard({ film, history, saved }) {
 export function WeddingCard({ wedding }) {
   return <article className="media-card"><Link className="card-link" to={`/app/weddings/${wedding.id}`}>
     <span className="card-art"><img loading="lazy" src={wedding.cover} alt="" /><span className="card-duration">{wedding.filmCount} films</span></span>
-    <span className="card-title">{wedding.coupleNames}</span><span className="card-meta">{date(wedding.eventDate)}{wedding.location ? ` · ${wedding.location}` : ''}</span>
+    <span className="card-details"><span className="card-title">{wedding.coupleNames}</span><span className="card-meta">{date(wedding.eventDate)}{wedding.location ? ` · ${wedding.location}` : ''}</span></span>
   </Link></article>
 }
-export function MediaRow({ title, description, children }) {
+export function MediaRow({ title, description, children, portrait = false, browseTo }) {
   const row = useRef(null)
   const reduced = useReducedMotion()
   const [sides, setSides] = useState({ left: false, right: false })
@@ -78,13 +77,16 @@ export function MediaRow({ title, description, children }) {
   }, [cardCount])
   const scroll = (direction) => row.current?.scrollBy({ left: direction * row.current.clientWidth * .75, behavior: reduced ? 'auto' : 'smooth' })
   return <section className="media-section" aria-label={title}>
-    <header className="media-heading"><div><h2>{title}</h2>{description && <p>{description}</p>}</div>{(sides.left || sides.right) && <div className="row-buttons">
+    <header className="media-heading"><div><h2>{title}</h2>{description && <p>{description}</p>}</div><div className="row-actions">
+      {browseTo && <Link className="row-browse" to={browseTo} aria-label={`Browse all ${title}`}>View all<ChevronRight size={16} /></Link>}
+      {(sides.left || sides.right) && <div className="row-buttons">
       <button className="icon-button" type="button" aria-label={`Scroll ${title} left`} disabled={!sides.left} onClick={() => scroll(-1)}><ChevronLeft size={19} /></button>
       <button className="icon-button" type="button" aria-label={`Scroll ${title} right`} disabled={!sides.right} onClick={() => scroll(1)}><ChevronRight size={19} /></button>
-    </div>}</header>
-    <div className="media-row" ref={row}>{children}</div>
+      </div>}
+    </div></header>
+    <div className={`media-row${portrait ? ' media-row-portrait' : ''}`} ref={row}>{children}</div>
   </section>
 }
-export function FilmGrid({ films, library }) {
-  return <div className="media-grid">{films.map((film) => <FilmCard key={film.id} film={film} history={library?.history.find((entry) => entry.videoId === film.id)} saved={library?.watchlist.some((entry) => entry.videoId === film.id)} />)}</div>
+export function FilmGrid({ films, library, portrait = false }) {
+  return <div className={`media-grid${portrait ? ' media-grid-portrait' : ''}`}>{films.map((film) => <FilmCard key={film.id} film={film} portrait={portrait} history={library?.history.find((entry) => entry.videoId === film.id)} saved={library?.watchlist.some((entry) => entry.videoId === film.id)} />)}</div>
 }

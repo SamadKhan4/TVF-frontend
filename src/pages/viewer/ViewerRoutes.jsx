@@ -1,18 +1,17 @@
 import { lazy, useState } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useParams, useSearchParams } from 'react-router-dom'
 import { Bookmark, Clock3, Search, Trash2 } from 'lucide-react'
 import ViewerLayout from '../../components/layout/ViewerLayout.jsx'
 import { Button, Empty, PageHeader, Resource, SearchInput, Select } from '../../components/ui/ui.jsx'
 import { FilmCard, FilmGrid, Hero, MediaRow, WeddingCard } from '../../components/media/media.jsx'
-import { categories } from '../../mocks/fixtures.js'
+import { categories, highlightsCategory, shortsCategory } from '../../mocks/fixtures.js'
 import { useResource } from '../../hooks/useResource.js'
 import { useFeedback } from '../../app/context.js'
 import { queryPath } from '../../services/api.js'
-import { useParams } from 'react-router-dom'
 
 const Watch = lazy(() => import('./Watch.jsx'))
 const Profile = lazy(() => import('./Profile.jsx'))
-const categoryOptions = [['', 'All events'], ...categories]
+const categoryOptions = [['', 'All categories'], ...categories]
 
 function Home() {
   const result = useResource('/library')
@@ -21,16 +20,21 @@ function Home() {
     const { weddings, videos, history, watchlist } = library
     const wedding = weddings[selected] || weddings[0]
     if (!wedding) return <div className="cinema-content"><Empty title="Your cinema is waiting" message="Wedding collections appear here when your studio grants access." /></div>
-    const recent = videos.filter((film) => film.status === 'ready' && film.published).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 7)
+    const published = videos.filter((film) => film.status === 'ready' && film.published)
+    const shorts = published.filter((film) => film.category === shortsCategory)
+    const highlights = published.filter((film) => film.category === highlightsCategory)
+    const recent = published.filter((film) => film.category !== shortsCategory && film.category !== highlightsCategory).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 7)
     const trailer = videos.find((film) => film.weddingId === wedding.id && film.category === 'Teaser' && film.status === 'ready')
-    const card = (film) => <FilmCard key={film.id} film={film} history={history.find((row) => row.videoId === film.id)} saved={watchlist.some((row) => row.videoId === film.id)} />
+    const card = (film, portrait = false) => <FilmCard key={film.id} film={film} portrait={portrait} history={history.find((row) => row.videoId === film.id)} saved={watchlist.some((row) => row.videoId === film.id)} />
     const events = ['Ceremony', 'Sangeet', 'Mehndi', 'Haldi'].map((category) => [category, recent.length ? videos.filter((video) => video.category === category && video.status === 'ready') : []])
     return <><Hero wedding={wedding} film={trailer} picks={weddings} selected={selected} select={setSelected} />
       <div className="cinema-content viewer-home">
         {history.some((entry) => !entry.completed) && <MediaRow title="Continue Watching">{history.filter((entry) => !entry.completed).map((row) => card(row.film))}</MediaRow>}
-        <MediaRow title="My Weddings">{weddings.map((item) => <WeddingCard key={item.id} wedding={item} />)}</MediaRow>
-        {recent.length > 0 && <MediaRow title="Recently Added">{recent.map(card)}</MediaRow>}
-        {events.filter(([, films]) => films.length).map(([category, films]) => <MediaRow key={category} title={category}>{films.map(card)}</MediaRow>)}
+        <MediaRow title="My Weddings" browseTo="/app/weddings">{weddings.map((item) => <WeddingCard key={item.id} wedding={item} />)}</MediaRow>
+        {shorts.length > 0 && <MediaRow title="Shorts" browseTo="/app/shorts" portrait>{shorts.map((film) => card(film, true))}</MediaRow>}
+        {highlights.length > 0 && <MediaRow title="Highlights" browseTo="/app/highlights">{highlights.map((film) => card(film))}</MediaRow>}
+        {recent.length > 0 && <MediaRow title="Recently Added">{recent.map((film) => card(film))}</MediaRow>}
+        {events.filter(([, films]) => films.length).map(([category, films]) => <MediaRow key={category} title={category}>{films.map((film) => card(film))}</MediaRow>)}
       </div>
     </>
   }}</Resource>
@@ -62,23 +66,37 @@ function Wedding() {
     const teaser = films.find((film) => film.category === 'Teaser') || films[0]
     const shown = films.filter((film) => !category || film.category === category)
     return <><Hero wedding={wedding} film={teaser} compact /><div className="cinema-content">
-      <div className="media-heading"><h2>{category || 'All films'}</h2><Select aria-label="Filter wedding films by event" options={[[ '', 'All events' ], ...wedding.categories]} value={category} onChange={(event) => setCategory(event.target.value)} /></div>
-      {shown.length ? <FilmGrid films={shown} library={library} /> : <Empty title="No films in this event yet" />}
+      <div className="media-heading"><h2>{category || 'All films'}</h2><Select aria-label="Filter wedding films by category" options={[[ '', 'All categories' ], ...wedding.categories]} value={category} onChange={(event) => setCategory(event.target.value)} /></div>
+      {shown.length ? <FilmGrid films={shown} library={library} /> : <Empty title="No films in this category yet" />}
     </div></>
   }}</Resource>
 }
 function SearchPage() {
-  const [q, setQ] = useState('')
-  const [category, setCategory] = useState('')
+  const [params, setParams] = useSearchParams()
+  const q = params.get('q') || ''
+  const category = params.get('category') || ''
+  function updateFilter(name, value) {
+    const next = new URLSearchParams(params)
+    if (value) next.set(name, value)
+    else next.delete(name)
+    setParams(next, { replace: true })
+  }
   const result = useResource(queryPath('/search', { q, category }))
   const library = useResource('/library')
   return <ViewerPage title="Search" description="Find weddings and films in your cinema.">
-    <div className="filters"><SearchInput title="Search your cinema" value={q} onChange={setQ} placeholder="Try a couple, film or event" /><Select aria-label="Filter by event" value={category} onChange={(event) => setCategory(event.target.value)} options={categoryOptions} /></div>
+    <div className="filters"><SearchInput title="Search your cinema" value={q} onChange={(value) => updateFilter('q', value)} placeholder="Try a couple, film or category" /><Select aria-label="Filter by category" value={category} onChange={(event) => updateFilter('category', event.target.value)} options={categoryOptions} /></div>
     <Resource result={result}>{({ weddings, videos }) => weddings.items.length || videos.items.length ? <>
       {weddings.items.length > 0 && <section className="media-section"><div className="media-heading"><h2>Weddings</h2></div><div className="media-grid">{weddings.items.map((wedding) => <WeddingCard key={wedding.id} wedding={wedding} />)}</div></section>}
       {videos.items.length > 0 && <section className="media-section"><div className="media-heading"><h2>Films</h2></div><FilmGrid films={videos.items} library={library.data} /></section>}
-    </> : <Empty title="No matching films or weddings" message="Try a different title or event." icon={Search} />}</Resource>
+    </> : <Empty title="No matching films or weddings" message="Try a different title or category." icon={Search} />}</Resource>
   </ViewerPage>
+}
+function EditCollection({ category }) {
+  const result = useResource('/library')
+  return <ViewerPage title={category}><Resource result={result}>{(library) => {
+    const films = library.videos.filter((film) => film.category === category && film.status === 'ready' && film.published)
+    return films.length ? <FilmGrid films={films} library={library} portrait={category === shortsCategory} /> : <Empty title={`No ${category.toLowerCase()} yet`} />
+  }}</Resource></ViewerPage>
 }
 function MyList() {
   const result = useResource('/library')
@@ -105,6 +123,8 @@ export default function ViewerRoutes() {
     <Route path="weddings/:weddingId" element={<Wedding />} />
     <Route path="watch/:videoId" element={<Watch />} />
     <Route path="search" element={<SearchPage />} />
+    <Route path="shorts" element={<EditCollection category={shortsCategory} />} />
+    <Route path="highlights" element={<EditCollection category={highlightsCategory} />} />
     <Route path="my-list" element={<MyList />} />
     <Route path="history" element={<History />} />
     <Route path="profile" element={<Profile />} />

@@ -1,6 +1,8 @@
 import { GB } from '../utils/format.js'
 
-export const categories = ['Teaser', 'Pre-wedding', 'Haldi', 'Mehndi', 'Sangeet', 'Ceremony', 'Reception', 'Full film']
+export const shortsCategory = 'Shorts'
+export const highlightsCategory = 'Highlights'
+export const categories = ['Teaser', 'Pre-wedding', 'Haldi', 'Mehndi', 'Sangeet', 'Ceremony', 'Reception', 'Full film', shortsCategory, highlightsCategory]
 export const artwork = ['Palace courtyard', 'Mehndi details', 'Sangeet evening', 'Haldi celebration', 'Wedding ceremony', 'Rooftop sunset'].map((name, index) => ({ name, src: `/art/film-${index + 1}.webp` }))
 export const demoAccounts = [
   { id: 'viewer-1', name: 'Meera Kapoor', email: 'viewer@tvf.test', role: 'viewer' },
@@ -8,7 +10,10 @@ export const demoAccounts = [
   { id: 'admin-1', name: 'Ishaan Rao', email: 'admin@tvf.test', role: 'super_admin' },
 ]
 export const demoPassword = 'TVFDemo!'
-export const demoClip = '/media/tvf-reel.mp4'
+export const demoClips = {
+  landscape: { playbackUrl: '/media/tvf-reel.mp4', lowResolutionUrl: '/media/tvf-reel-240.mp4' },
+  portrait: { playbackUrl: '/media/tvf-shorts.mp4', lowResolutionUrl: '/media/tvf-shorts-240.mp4' },
+}
 export const demoClipDuration = 24
 
 const studioNames = ['Phoax Studio', 'Ivory House Films', 'Marigold Motion']
@@ -23,8 +28,14 @@ const filmTitles = [
   ['Always, in Goa', 'A Morning in Marigold', 'Vows by the Sea', 'The Wedding Reception'],
 ]
 const categoryIndices = [[0, 1, 2, 3, 4, 5, 6, 7], [0, 3, 4, 5, 7], [0, 2, 5, 6]]
-const artIndices = [[5, 0, 3, 1, 2, 4, 2, 0], [5, 1, 2, 4, 0], [0, 3, 4, 5]]
+const artIndices = [[5, 0, 3, 1, 2, 4, 5, 0], [5, 1, 5, 0, 4], [0, 3, 5, 2]]
 const durations = [151, 789, 1421, 2324, 3452, 5268, 4185, 8460]
+const editTitles = [
+  ['A Spin Under the Lights', 'The First Look', 'Jaipur Wedding Highlights'],
+  ['Fresh Henna', 'Beneath the Flowers', 'Udaipur Wedding Highlights'],
+  ['Marigold Moments', 'A Sunset Together', 'Goa Wedding Highlights'],
+]
+const editArt = [[2, 0, 4], [1, 4, 2], [3, 5, 0]]
 const viewers = ['Rohan Kapoor', 'Asha Sethi', 'Dev Patel', 'Ira Joshi', 'Naina Shah', 'Rishi Mehta', 'Tara Singh']
 
 export function makeFixtures() {
@@ -61,6 +72,18 @@ export function makeFixtures() {
     title: ['Ceremony Master', 'Reception Extended', 'Sangeet Archive'][index],
     sizeBytes: [60, 18, 12][index] * GB, sortOrder: 20 + index,
   }))
+  const edits = weddings.flatMap((wedding, weddingIndex) => editTitles[weddingIndex].map((title, index) => {
+    const short = index < 2
+    return {
+      id: `edit-${weddingIndex + 1}-${index + 1}`, weddingId: wedding.id, studioId: wedding.studioId,
+      title, category: short ? shortsCategory : highlightsCategory,
+      durationSeconds: short ? [24, 42][index] : [278, 246, 224][weddingIndex],
+      sizeBytes: short ? 35_000_000 : 340_000_000, thumbnail: artwork[editArt[weddingIndex][index]].src,
+      description: short ? `A quick moment from ${wedding.coupleNames}’s wedding.` : `A curated cut of ${wedding.coupleNames}’s wedding day.`,
+      sortOrder: filmTitles[weddingIndex].length + index + 1, status: 'ready', published: true,
+      createdAt: new Date(Date.UTC(2026, 11, 8 - weddingIndex, index)).toISOString(),
+    }
+  }))
   const uploads = extraVideos.map((film, index) => ({
     id: `upload-${index + 1}`, videoId: film.id, studioId: film.studioId, weddingId: film.weddingId,
     fileName: film.title.toLowerCase().replaceAll(' ', '-') + '.mp4',
@@ -85,7 +108,7 @@ export function makeFixtures() {
     return { studioId: studio.id, period: new Date(Date.now() - (29 - day) * 86400000).toISOString(), views, watchSeconds: views * (912 + day * 10), deliveredBytes: (views + day) * 0.4 * GB, storedBytes: (index * 12 + day * 3 + 15) * GB }
   }))
   return {
-    studios, users, weddings, videos: [...videos, ...extraVideos], uploads, access, invitations, history, usage,
+    studios, users, weddings, videos: [...videos, ...edits, ...extraVideos], uploads, access, invitations, history, usage,
     watchlist: [{ userId: 'viewer-1', videoId: 'film-1-1', createdAt: '2026-12-01T08:00:00Z' }],
     audit: [
       { id: 'audit-1', action: 'wedding.publish', actorId: 'studio-owner-1', studioId: 'studio-1', targetId: 'wedding-1', outcome: 'success', timestamp: '2026-12-08T11:30:00Z' },

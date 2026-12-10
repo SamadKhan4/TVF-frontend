@@ -50,11 +50,13 @@
 .row-buttons .icon-button { border: 1px solid #353535; width: 44px; height: 44px; }
 .media-row { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(208px,23%,340px); gap: .85rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: #575757 transparent; padding: .38rem .25rem .7rem; margin-inline: -.25rem; }
 .media-row > * { scroll-snap-align: start; }
+.media-row.media-row-portrait { grid-auto-columns: clamp(138px, 15.7%, 215px); }
 .media-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1.2rem .85rem; }
 .media-card { position: relative; min-width: 0; }
 .card-link { display: block; border-radius: .7rem; }
 .card-art { display: block; position: relative; overflow: hidden; border-radius: .7rem; aspect-ratio: 16/9; background: #252525; border: 1px solid #333333; }
 .card-art img { height: 100%; transition: transform .25s, filter .25s; }
+.card-art.card-art-portrait { aspect-ratio: 9 / 16; }
 .card-link:hover img { transform: scale(1.045); filter: brightness(1.12); }
 .card-art::after { content: ""; position: absolute; inset: 50% 0 0; background: linear-gradient(transparent,#000a); pointer-events: none; }
 .card-play { position: absolute; bottom: .6rem; left: .6rem; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; z-index: 1; background: #161616c0; color: #ffffff; border: 1px solid #ffffff68; }
@@ -70,6 +72,8 @@
 .player-shell { overflow: hidden; min-width: 0; background: #191919; border-radius: .75rem; border: 1px solid #393939; }
 .player-frame { position: relative; aspect-ratio: 16 / 9; background: #030303; }
 .player-frame video { display: block; width: 100%; height: 100%; max-height: 74vh; object-fit: contain; }
+.player-frame.player-frame-portrait { width: min(100%, 39vh); aspect-ratio: 9 / 16; margin-inline: auto; }
+.player-frame-portrait video { object-fit: cover; }
 .player-frame.loader video { opacity: .4; }
 .player-center { pointer-events: none; position: absolute; inset: 0; display: grid; place-items: center; }
 .spinner { animation: spin 1s linear infinite; }
@@ -93,12 +97,18 @@
 .demo-roles > div { display: grid; gap: .45rem; grid-template-columns: repeat(3,minmax(0,1fr)); }
 .demo-roles .button { padding-inline: .3rem; font-size: .8rem; }
 @media(max-width: 1023px) { .media-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media(max-width: 850px) {
+  .cinema-links { display: none; }
+  .viewer-main { padding-bottom: 4.2rem; }
+  .viewer-bottom { position: fixed; z-index: 19; bottom: 0; inset-inline: 0; display: flex; justify-content: space-evenly; gap: .25rem; padding: .35rem .2rem max(.35rem,env(safe-area-inset-bottom)); background: #171717fa; border-top: 1px solid #ffffff1d; }
+  .viewer-bottom a { display: grid; justify-items: center; align-content: center; gap: .18rem; min-width: 56px; min-height: 48px; font-size: .69rem; color: #c2c2c2; }
+  .viewer-bottom a.active { color: var(--color-brand-text); }
+}
 @media(max-width: 767px) {
   .cinema-nav { min-height: 61px; gap: .4rem; }
   .cinema-nav .brand { font-size: .98rem; }
   .cinema-nav .brand-mark { width: 30px; height: 30px; }
   .cinema-nav .button { padding-inline: .7rem; }
-  .cinema-links { display: none; }
   .cinema-hero, .public-hero { min-height: 620px; align-items: flex-end; padding-top: 8rem; padding-bottom: 5.3rem; }
   .cinema-hero.compact { min-height: 460px; padding-bottom: 3rem; }
   .cinema-hero::after { background: linear-gradient(0deg,#141414 0%,#141414f5 14%,#14141475 64%,#14141422 100%); }
@@ -107,12 +117,9 @@
   .hero-content p.hero-description { font-size: .92rem; }
   .hero-picks { right: var(--edge); bottom: 1.7rem; }
   .viewer-home { margin-top: -.75rem; }
-  .viewer-main { padding-bottom: 4.2rem; }
-  .viewer-bottom { position: fixed; z-index: 19; bottom: 0; inset-inline: 0; display: flex; justify-content: space-evenly; gap: .25rem; padding: .35rem .2rem max(.35rem,env(safe-area-inset-bottom)); background: #171717fa; border-top: 1px solid #ffffff1d; }
-  .viewer-bottom a { display: grid; justify-items: center; align-content: center; gap: .18rem; min-width: 56px; min-height: 48px; font-size: .69rem; color: #c2c2c2; }
-  .viewer-bottom a.active { color: var(--color-brand-text); }
   .row-buttons { display: none; }
   .media-row { grid-auto-columns: clamp(191px,66%,285px); }
+  .media-row.media-row-portrait { grid-auto-columns: clamp(130px, 42%, 180px); }
   .media-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .features { grid-template-columns: 1fr; }
 }

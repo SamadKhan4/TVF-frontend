@@ -1,4 +1,4 @@
-import { artwork, categories, demoAccounts, demoClip, demoClipDuration, demoPassword, makeFixtures } from '../mocks/fixtures.js'
+import { artwork, categories, demoAccounts, demoClips, demoClipDuration, demoPassword, makeFixtures, shortsCategory } from '../mocks/fixtures.js'
 import { tickUpload, transitionUpload, uploadScenarios } from '../features/uploads/simulation.js'
 import { normalize } from '../utils/format.js'
 
@@ -294,8 +294,9 @@ export function createMockApi({ delay = 130, settings, session } = {}) {
   get('/videos/([^/]+)/play', ({ args: [id] }) => {
     const video = playable(id)
     const progress = db.history.find((item) => item.userId === auth().id && item.videoId === id && !item.completed)
+    const orientation = video.category === shortsCategory ? 'portrait' : 'landscape'
     return {
-      videoId: id, mode: 'demo', playbackUrl: demoClip, expiresAt: new Date(Date.now() + 3600000).toISOString(),
+      videoId: id, mode: 'demo', orientation, ...demoClips[orientation], expiresAt: new Date(Date.now() + 3600000).toISOString(),
       durationSeconds: video.durationSeconds, demoDurationSeconds: demoClipDuration, resumeAtSeconds: progress?.lastPositionSeconds || 0,
     }
   })

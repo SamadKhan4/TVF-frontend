@@ -16,6 +16,7 @@ function Player({ film, grant }) {
   const [error, setError] = useState(false)
   const [quality, setQuality] = useState('360')
   const [attempt, setAttempt] = useState(0)
+  const portrait = grant.orientation === 'portrait'
 
   const save = useCallback((force = false) => {
     if (!hasPlayed.current || position.current === null) return
@@ -60,9 +61,9 @@ function Player({ film, grant }) {
   }
   return <section className="player-shell" aria-label="Demo video player" tabIndex={0} onKeyDown={keyboard}>
     {error ? <Empty title="The demo reel couldn’t load" message="Try loading the video again."><Button onClick={() => { setError(false); setLoading(true); setAttempt(attempt + 1) }}>Retry playback</Button></Empty> :
-      <div className={`player-frame ${loading ? 'loader' : ''}`}>
+      <div className={`player-frame ${portrait ? 'player-frame-portrait' : ''} ${loading ? 'loader' : ''}`}>
         <video key={`${quality}-${attempt}`} ref={video} controls preload="metadata" playsInline poster={film.thumbnail}
-          src={quality === '360' ? grant.playbackUrl : '/media/tvf-reel-240.mp4'}
+          src={quality === '360' ? grant.playbackUrl : grant.lowResolutionUrl}
           onLoadedMetadata={(event) => {
             const element = event.currentTarget
             element.currentTime = Math.min(resume.current, Math.max(0, element.duration - .2))
@@ -77,7 +78,7 @@ function Player({ film, grant }) {
         </video>
         {loading && <div className="player-center" role="status" aria-label="Loading demo reel"><LoaderCircle className="spinner" size={31} /></div>}
       </div>}
-    <div className="player-tools"><span>24-second silent demo reel · watch position is simulated for the full film</span><Select aria-label="Demo playback quality" options={[[ '360', '360p demo' ], [ '240', '240p demo' ]]} value={quality} onChange={(event) => changeQuality(event.target.value)} /></div>
+    <div className="player-tools"><span>{grant.demoDurationSeconds}-second silent demo reel{grant.durationSeconds !== grant.demoDurationSeconds && ' · watch position is simulated for the full cut'}</span><Select aria-label="Demo playback quality" options={[[ '360', portrait ? '360 × 640' : '360p demo' ], [ '240', portrait ? '240 × 426' : '240p demo' ]]} value={quality} onChange={(event) => changeQuality(event.target.value)} /></div>
   </section>
 }
 

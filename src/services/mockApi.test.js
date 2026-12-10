@@ -17,7 +17,7 @@ describe('Phase 1 mock API', () => {
     expect(await api.request('/weddings')).toEqual(error('UNAUTHENTICATED'))
     await role(api, 'viewer')
     expect((await api.request('/weddings')).data.items).toHaveLength(3)
-    expect((await api.request('/videos')).data.items).toHaveLength(17)
+    expect((await api.request('/videos')).data.items).toHaveLength(26)
     expect(await api.request('/videos/upload-film-1/play')).toEqual(error('NOT_FOUND'))
     expect(await api.request('/admin/studios')).toEqual(error('FORBIDDEN'))
     await role(api, 'studio')
