@@ -6,7 +6,7 @@ import '@fontsource/instrument-serif/400-italic.css'
 import './styles/styles.css'
 
 const root = createRoot(document.getElementById('root'))
-if (import.meta.env.MODE === 'demo') {
+if (import.meta.env.MODE === 'demo' || import.meta.env.MODE === 'client-review') {
   const { default: DemoApp } = await import('./app/DemoApp.jsx')
   root.render(<StrictMode><DemoApp /></StrictMode>)
 } else {
