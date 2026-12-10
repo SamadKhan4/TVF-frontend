@@ -32,6 +32,8 @@
 .viewer-shell .viewer-feature {
   --feature-inset: clamp(1.25rem, 2.65vw, 3.2rem);
   margin: .7rem var(--edge) 0;
+  width: calc(100% - var(--edge) - var(--edge));
+  min-width: 0;
   aspect-ratio: 2.18;
   min-height: 25rem;
   align-items: end;
