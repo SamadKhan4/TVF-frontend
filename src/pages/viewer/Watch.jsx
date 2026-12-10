@@ -1,0 +1,102 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ChevronLeft, LoaderCircle, Play } from 'lucide-react'
+import { Button, Empty, Resource, Select } from '../../components/ui/ui.jsx'
+import { FilmCard, MediaRow } from '../../components/media/media.jsx'
+import { useResource } from '../../hooks/useResource.js'
+import { request } from '../../services/api.js'
+
+function Player({ film, grant }) {
+  const video = useRef(null)
+  const resume = useRef(grant.resumeAtSeconds / Math.max(1, grant.durationSeconds) * grant.demoDurationSeconds)
+  const lastSaved = useRef(0)
+  const hasPlayed = useRef(false)
+  const position = useRef(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+  const [quality, setQuality] = useState('360')
+  const [attempt, setAttempt] = useState(0)
+
+  const save = useCallback((force = false) => {
+    if (!hasPlayed.current || position.current === null) return
+    const now = Date.now()
+    if (!force && now - lastSaved.current < 15000) return
+    lastSaved.current = now
+    request(`/history/${film.id}`, {
+      method: 'PUT', body: { lastPositionSeconds: position.current },
+    }).catch(() => {})
+  }, [film.id])
+  useEffect(() => {
+    const leave = () => save(true)
+    window.addEventListener('pagehide', leave)
+    return () => { window.removeEventListener('pagehide', leave); leave() }
+  }, [save])
+
+  const updatePosition = (event, force = false) => {
+    const { currentTime, duration } = event.currentTarget
+    if (!Number.isFinite(duration) || duration <= 0) return
+    position.current = Math.round(currentTime / duration * grant.durationSeconds)
+    save(force)
+  }
+  const changeQuality = (value) => {
+    resume.current = video.current?.currentTime || 0
+    setError(false)
+    setLoading(true)
+    setQuality(value)
+  }
+  const keyboard = (event) => {
+    if (event.target !== event.currentTarget || !video.current) return
+    const player = video.current
+    switch (event.key.toLowerCase()) {
+      case ' ':
+      case 'k': if (player.paused) player.play().catch(() => {}); else player.pause(); break
+      case 'arrowleft': player.currentTime = Math.max(0, player.currentTime - 5); break
+      case 'arrowright': player.currentTime = Math.min(player.duration || 0, player.currentTime + 5); break
+      case 'm': player.muted = !player.muted; break
+      case 'f': if (document.fullscreenElement) document.exitFullscreen?.(); else player.requestFullscreen?.(); break
+      default: return
+    }
+    event.preventDefault()
+  }
+  return <section className="player-shell" aria-label="Demo video player" tabIndex={0} onKeyDown={keyboard}>
+    {error ? <Empty title="The demo reel couldn’t load" message="Try loading the video again."><Button onClick={() => { setError(false); setLoading(true); setAttempt(attempt + 1) }}>Retry playback</Button></Empty> :
+      <div className={`player-frame ${loading ? 'loader' : ''}`}>
+        <video key={`${quality}-${attempt}`} ref={video} controls preload="metadata" playsInline poster={film.thumbnail}
+          src={quality === '360' ? grant.playbackUrl : '/media/tvf-reel-240.mp4'}
+          onLoadedMetadata={(event) => {
+            const element = event.currentTarget
+            element.currentTime = Math.min(resume.current, Math.max(0, element.duration - .2))
+            setLoading(false)
+          }}
+          onWaiting={() => setLoading(true)} onCanPlay={() => setLoading(false)}
+          onPlay={() => { hasPlayed.current = true }}
+          onTimeUpdate={updatePosition} onPause={(event) => updatePosition(event, true)}
+          onSeeked={(event) => updatePosition(event, true)}
+          onEnded={(event) => updatePosition(event, true)} onError={() => { setLoading(false); setError(true) }}>
+          <track kind="captions" label="English" srcLang="en" src="/media/reel-en.vtt" />
+        </video>
+        {loading && <div className="player-center" role="status" aria-label="Loading demo reel"><LoaderCircle className="spinner" size={31} /></div>}
+      </div>}
+    <div className="player-tools"><span>24-second silent demo reel · watch position is simulated for the full film</span><Select aria-label="Demo playback quality" options={[[ '360', '360p demo' ], [ '240', '240p demo' ]]} value={quality} onChange={(event) => changeQuality(event.target.value)} /></div>
+  </section>
+}
+
+export default function Watch() {
+  const { videoId } = useParams()
+  const grant = useResource(`/videos/${videoId}/play`, { live: false })
+  const library = useResource('/library')
+  return <div className="player-area"><Resource result={library}>{({ videos, watchlist }) => {
+    const film = videos.find((item) => item.id === videoId)
+    if (!film) return <Empty title="Film unavailable" message="The film has moved or your access has changed."><Button to="/app/weddings">Browse weddings</Button></Empty>
+    const related = videos.filter((item) => item.id !== film.id && item.weddingId === film.weddingId && item.status === 'ready')
+    const next = related.find((item) => item.sortOrder > film.sortOrder)
+    return <>
+      <Link className="button button-quiet mb-3" to={`/app/weddings/${film.weddingId}`}><ChevronLeft size={17} />Back to collection</Link>
+      <Resource result={grant}>{(access) => <Player key={film.id} film={film} grant={access} />}</Resource>
+      <div className="player-info flex flex-wrap items-end justify-between gap-4"><div><p className="eyebrow">{film.coupleNames} · {film.category}</p><h1>{film.title}</h1><p className="muted">{film.description}</p></div>
+        {next && <Button to={`/app/watch/${next.id}`} variant="secondary"><Play size={16} />Next film</Button>}
+      </div>
+      {related.length > 0 && <MediaRow title="More from this wedding">{related.map((item) => <FilmCard key={item.id} film={item} saved={watchlist.some((row) => row.videoId === item.id)} />)}</MediaRow>}
+    </>
+  }}</Resource></div>
+}
