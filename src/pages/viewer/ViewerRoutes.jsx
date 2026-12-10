@@ -29,11 +29,11 @@ function Home() {
     const events = ['Ceremony', 'Sangeet', 'Mehndi', 'Haldi'].map((category) => [category, recent.length ? videos.filter((video) => video.category === category && video.status === 'ready') : []])
     return <><Hero wedding={wedding} film={trailer} picks={weddings} selected={selected} select={setSelected} />
       <div className="cinema-content viewer-home">
+        {recent.length > 0 && <MediaRow title="Recently Added">{recent.map((film) => card(film))}</MediaRow>}
         {history.some((entry) => !entry.completed) && <MediaRow title="Continue Watching">{history.filter((entry) => !entry.completed).map((row) => card(row.film))}</MediaRow>}
         <MediaRow title="My Weddings" browseTo="/app/weddings">{weddings.map((item) => <WeddingCard key={item.id} wedding={item} />)}</MediaRow>
         {shorts.length > 0 && <MediaRow title="Shorts" browseTo="/app/shorts" portrait>{shorts.map((film) => card(film, true))}</MediaRow>}
         {highlights.length > 0 && <MediaRow title="Highlights" browseTo="/app/highlights">{highlights.map((film) => card(film))}</MediaRow>}
-        {recent.length > 0 && <MediaRow title="Recently Added">{recent.map((film) => card(film))}</MediaRow>}
         {events.filter(([, films]) => films.length).map(([category, films]) => <MediaRow key={category} title={category}>{films.map((film) => card(film))}</MediaRow>)}
       </div>
     </>
