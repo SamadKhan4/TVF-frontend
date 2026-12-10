@@ -16,7 +16,7 @@ export function Hero({ wedding, film, picks, selected, select, compact = false }
       <h1>{rest.length ? <><span>{first}</span><em>&amp; {rest.join(' & ')}</em></> : wedding.coupleNames}</h1>
       <p className="hero-caption">{wedding.title}</p>
       <div className="hero-meta">{wedding.location && <span><MapPin size={13} />{wedding.location}</span>}<span>{date(wedding.eventDate)}</span><span>{wedding.filmCount} films</span></div>
-      <p className="hero-description">{wedding.description}</p>
+      {compact && wedding.description && <p className="hero-description">{wedding.description}</p>}
       <div className="hero-actions">
         {film && <Button to={`/app/watch/${film.id}`}><Play size={17} fill="currentColor" />{compact ? `Play ${film.category.toLowerCase()}` : 'Play trailer'}</Button>}
         {!compact && <Button to={`/app/weddings/${wedding.id}`} variant="secondary"><Info size={17} />View collection</Button>}
