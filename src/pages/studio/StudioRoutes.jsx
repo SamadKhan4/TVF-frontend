@@ -28,7 +28,7 @@ function Overview() {
     <div className="dashboard-split">
       <Chart title="Daily views" series={analytics.series} dataKey="views" />
       <Panel title="Recent activity" action={<Link className="text-link text-sm" to="/studio/analytics">See analytics</Link>}>
-        <DataTable rows={activity} columns={[[ 'Action', (row) => row.action.replaceAll('.', ' · ').replaceAll('_', ' ') ], [ 'Date', (row) => date(row.timestamp) ]]} empty="No recorded demo activity." />
+        <DataTable rows={activity} columns={[[ 'Action', (row) => row.action.replaceAll('.', ' · ').replaceAll('_', ' ') ], [ 'Date', (row) => date(row.timestamp) ]]} empty="No activity recorded." />
       </Panel>
     </div>
   </>}</Resource>

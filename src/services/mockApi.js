@@ -1,4 +1,5 @@
-import { artwork, categories, demoAccounts, demoClips, demoClipDuration, demoPassword, makeFixtures, shortsCategory } from '../mocks/fixtures.js'
+import { demoAccounts, demoClips, demoClipDuration, demoPassword, makeFixtures } from '../mocks/fixtures.js'
+import { artwork, categories, shortsCategory } from '../utils/catalog.js'
 import { tickUpload, transitionUpload, uploadScenarios } from '../features/uploads/simulation.js'
 import { normalize } from '../utils/format.js'
 

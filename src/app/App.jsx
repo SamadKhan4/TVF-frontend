@@ -1,8 +1,10 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import FeedbackProvider from './FeedbackProvider.jsx'
 import { useUser } from './context.js'
 import { Loading } from '../components/ui/ui.jsx'
+import { initializeSession } from '../services/api.js'
+import { demoMode } from './runtime.js'
 import '../styles/cinema.css'
 import '../styles/dashboard.css'
 
@@ -24,7 +26,16 @@ function ScrollReset() {
   return null
 }
 
-export default function DemoApp() {
+export default function App() {
+  const [ready, setReady] = useState(demoMode)
+  useEffect(() => {
+    if (demoMode) return
+    let mounted = true
+    const finish = () => { if (mounted) setReady(true) }
+    Promise.resolve(initializeSession()).then(finish, finish)
+    return () => { mounted = false }
+  }, [])
+  if (!ready) return <Loading />
   return <BrowserRouter><FeedbackProvider><ScrollReset /><Suspense fallback={<Loading />}><Routes>
     <Route path="/app/*" element={<Guard roles={['viewer', 'studio']}><Viewer /></Guard>} />
     <Route path="/studio/*" element={<Guard roles={['studio']}><Studio /></Guard>} />

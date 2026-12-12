@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --mode demo",
+    "dev:api": "vite --mode api",
     "lint": "eslint .",
     "test": "vitest run src",
     "test:e2e": "playwright test",

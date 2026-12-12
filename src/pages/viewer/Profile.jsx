@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Clock3, LogOut } from 'lucide-react'
 import { Button, Field, PageHeader, Panel } from '../../components/ui/ui.jsx'
 import { useFeedback, useUser } from '../../app/context.js'
+import { demoMode } from '../../app/runtime.js'
 
 export default function Profile() {
   const user = useUser()
@@ -26,7 +27,7 @@ export default function Profile() {
     setError('')
     if (password !== confirmPassword) { setError('Passwords must match.'); return }
     setBusy(true)
-    const result = await mutate('/auth/me', { method: 'PATCH', body: { currentPassword, password } }, 'Demo password updated.')
+    const result = await mutate('/auth/me', { method: 'PATCH', body: { currentPassword, password } }, 'Password updated.')
     if (result) {
       setCurrentPassword('')
       setPassword('')
@@ -53,6 +54,6 @@ export default function Profile() {
         <div><Button type="submit" disabled={busy}>Update password</Button></div>
       </form></Panel>
     </div>
-    <div className="toolbar mt-5"><Button to="/login" variant="secondary">Switch demo role</Button><Button onClick={logout} variant="secondary"><LogOut size={16} />Sign out</Button></div>
+    <div className="toolbar mt-5">{demoMode && <Button to="/login" variant="secondary">Switch demo role</Button>}<Button onClick={logout} variant="secondary"><LogOut size={16} />Sign out</Button></div>
   </div>
 }

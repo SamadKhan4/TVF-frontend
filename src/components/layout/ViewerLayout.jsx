@@ -5,6 +5,7 @@ import { Brand } from '../ui/ui.jsx'
 import { useFeedback, useUser } from '../../app/context.js'
 import { useResource } from '../../hooks/useResource.js'
 import { queryPath } from '../../services/api.js'
+import { artSource } from '../../utils/artwork.js'
 import '../../styles/viewer.css'
 
 const navigation = [
@@ -21,7 +22,7 @@ function ViewerUpdates({ close }) {
   return <section id="viewer-updates" className="viewer-popover viewer-updates" aria-label="Recent catalog updates">
     <h2>Recently added</h2>
     {recent.map((film) => <Link key={film.id} to={`/app/watch/${film.id}`} className="viewer-popover-link" onClick={close}>
-      <img loading="lazy" src={film.thumbnail} alt="" /><span><strong>{film.title}</strong><small>{film.coupleNames}</small></span>
+      <img loading="lazy" src={artSource(film.thumbnail)} alt="" /><span><strong>{film.title}</strong><small>{film.coupleNames}</small></span>
     </Link>)}
     {!recent.length && <p role="status">{library.loading ? 'Loading films…' : library.error ? 'Films couldn’t load.' : 'No new films to show.'}</p>}
   </section>

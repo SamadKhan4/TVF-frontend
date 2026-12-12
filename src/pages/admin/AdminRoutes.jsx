@@ -47,7 +47,7 @@ function AuditLogs() {
       <dt>Time</dt><dd>{new Date(entry.timestamp).toLocaleTimeString()}</dd>
     </dl></details>],
   ]
-  return <><PageHeader title="Audit logs" description="Review admin and studio actions in this demo workspace." />
+  return <><PageHeader title="Audit logs" description="Review recorded admin and studio actions." />
     <div className="filters"><SearchInput title="Search audit actions" value={q} onChange={setQ} /><Select aria-label="Audit outcome" options={[[ '', 'All outcomes' ], [ 'success', 'Success' ], [ 'failed', 'Failed' ]]} value={filters.outcome || ''} onChange={(event) => setFilter('outcome', event.target.value)} /></div>
     <Panel><Resource result={result}>{({ items, pagination }) => <><DataTable columns={columns} rows={items} /><Pagination pagination={pagination} setPage={setPage} /></>}</Resource></Panel>
   </>
@@ -66,14 +66,14 @@ function PlatformForm({ settings }) {
   }
   return <Panel title="Feature settings" className="form-panel"><form className="form-stack" onSubmit={submit}>
     <Field label="Maximum source size in GB" type="number" min=".001" step="any" value={maxGB} onChange={(event) => setMaxGB(event.target.value)} required />
-    <label className="check"><input type="checkbox" checked={signupEnabled} onChange={(event) => setSignupEnabled(event.target.checked)} />Allow new demo studio registrations</label>
-    <label className="check"><input type="checkbox" checked={maintenance} onChange={(event) => setMaintenance(event.target.checked)} />Pause studio and viewer demo access</label>
+    <label className="check"><input type="checkbox" checked={signupEnabled} onChange={(event) => setSignupEnabled(event.target.checked)} />Allow new studio registrations</label>
+    <label className="check"><input type="checkbox" checked={maintenance} onChange={(event) => setMaintenance(event.target.checked)} />Pause studio and viewer access</label>
     <div><Button type="submit" disabled={busy}>Save platform settings</Button></div>
   </form></Panel>
 }
 function PlatformSettings() {
   const result = useResource('/admin/settings')
-  return <><PageHeader title="Platform settings" description="Configure demo feature flags and the upload file size limit." /><Resource result={result}>{(settings) => <PlatformForm settings={settings} />}</Resource></>
+  return <><PageHeader title="Platform settings" description="Manage studio registration, maintenance and the upload file size limit." /><Resource result={result}>{(settings) => <PlatformForm settings={settings} />}</Resource></>
 }
 export default function AdminRoutes() {
   return <Routes><Route element={<DashboardLayout area="admin" items={navigation} />}>

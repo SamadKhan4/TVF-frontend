@@ -5,12 +5,13 @@ import { motion, useReducedMotion } from 'motion/react'
 import { Button } from '../ui/ui.jsx'
 import { useFeedback, useUser } from '../../app/context.js'
 import { date, duration } from '../../utils/format.js'
+import { artSource } from '../../utils/artwork.js'
 
 export function Hero({ wedding, film, picks, selected, select, compact = false }) {
   const reduceMotion = useReducedMotion()
   const [first, ...rest] = wedding.coupleNames.split(' & ')
   return <section className={`cinema-hero ${compact ? 'compact' : 'viewer-feature'}`} aria-label={compact ? 'Wedding collection' : 'Featured wedding'}>
-    <motion.img key={wedding.id} initial={reduceMotion ? false : { opacity: .35 }} animate={{ opacity: 1 }} transition={{ duration: .26 }} className="hero-background" src={wedding.cover} alt="" fetchPriority="high" />
+    <motion.img key={wedding.id} initial={reduceMotion ? false : { opacity: .35 }} animate={{ opacity: 1 }} transition={{ duration: .26 }} className="hero-background" src={artSource(wedding.cover)} alt="" fetchPriority="high" />
     <div className="hero-content">
       <p className="eyebrow flex items-center gap-3">{compact ? <ShieldCheck size={15} /> : <Film size={15} />}{compact ? 'Private collection' : 'Featured wedding'}</p>
       <h1>{rest.length ? <><span>{first}</span><em>&amp; {rest.join(' & ')}</em></> : wedding.coupleNames}</h1>
@@ -23,7 +24,7 @@ export function Hero({ wedding, film, picks, selected, select, compact = false }
       </div>
     </div>
     {picks?.length > 1 && <div className="hero-picks" aria-label="Featured collections">{picks.map((pick, index) =>
-      <button key={pick.id} type="button" aria-label={`Feature ${pick.coupleNames}`} aria-pressed={index === selected} onClick={() => select(index)}><img src={pick.cover} alt="" /></button>,
+      <button key={pick.id} type="button" aria-label={`Feature ${pick.coupleNames}`} aria-pressed={index === selected} onClick={() => select(index)}><img src={artSource(pick.cover)} alt="" /></button>,
     )}</div>}
   </section>
 }
@@ -46,7 +47,7 @@ export function FilmCard({ film, history, saved, portrait = false }) {
   const progress = history && user?.showProgress ? Math.min(100, history.lastPositionSeconds / (history.durationSeconds || 1) * 100) : 0
   return <article className="media-card">
     <Link className="card-link" to={`/app/watch/${film.id}`}>
-      <span className={`card-art${portrait ? ' card-art-portrait' : ''}`}><img loading="lazy" src={film.thumbnail} alt="" /><span className="card-play"><Play size={15} fill="currentColor" /></span>
+      <span className={`card-art${portrait ? ' card-art-portrait' : ''}`}><img loading="lazy" src={artSource(film.thumbnail)} alt="" /><span className="card-play"><Play size={15} fill="currentColor" /></span>
         <span className="card-duration">{duration(film.durationSeconds)}</span>
         {progress > 0 && <span role="progressbar" aria-label={`Watch progress for ${film.title}`} aria-valuenow={Math.round(progress)} className="card-progress"><span style={{ width: `${progress}%` }} /></span>}
       </span>
@@ -57,7 +58,7 @@ export function FilmCard({ film, history, saved, portrait = false }) {
 }
 export function WeddingCard({ wedding }) {
   return <article className="media-card"><Link className="card-link" to={`/app/weddings/${wedding.id}`}>
-    <span className="card-art"><img loading="lazy" src={wedding.cover} alt="" /><span className="card-duration">{wedding.filmCount} films</span></span>
+    <span className="card-art"><img loading="lazy" src={artSource(wedding.cover)} alt="" /><span className="card-duration">{wedding.filmCount} films</span></span>
     <span className="card-details"><span className="card-title">{wedding.coupleNames}</span><span className="card-meta">{date(wedding.eventDate)}{wedding.location ? ` · ${wedding.location}` : ''}</span></span>
   </Link></article>
 }

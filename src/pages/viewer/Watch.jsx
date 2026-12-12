@@ -5,6 +5,7 @@ import { Button, Empty, Resource, Select } from '../../components/ui/ui.jsx'
 import { FilmCard, MediaRow } from '../../components/media/media.jsx'
 import { useResource } from '../../hooks/useResource.js'
 import { request } from '../../services/api.js'
+import { artSource } from '../../utils/artwork.js'
 
 function Player({ film, grant }) {
   const video = useRef(null)
@@ -62,7 +63,7 @@ function Player({ film, grant }) {
   return <section className="player-shell" aria-label="Demo video player" tabIndex={0} onKeyDown={keyboard}>
     {error ? <Empty title="The demo reel couldn’t load" message="Try loading the video again."><Button onClick={() => { setError(false); setLoading(true); setAttempt(attempt + 1) }}>Retry playback</Button></Empty> :
       <div className={`player-frame ${portrait ? 'player-frame-portrait' : ''} ${loading ? 'loader' : ''}`}>
-        <video key={`${quality}-${attempt}`} ref={video} controls preload="metadata" playsInline poster={film.thumbnail}
+        <video key={`${quality}-${attempt}`} ref={video} controls preload="metadata" playsInline poster={artSource(film.thumbnail)}
           src={quality === '360' ? grant.playbackUrl : grant.lowResolutionUrl}
           onLoadedMetadata={(event) => {
             const element = event.currentTarget
@@ -93,7 +94,9 @@ export default function Watch() {
     const next = related.find((item) => item.sortOrder > film.sortOrder)
     return <>
       <Link className="button button-quiet mb-3" to={`/app/weddings/${film.weddingId}`}><ChevronLeft size={17} />Back to collection</Link>
-      <Resource result={grant}>{(access) => <Player key={film.id} film={film} grant={access} />}</Resource>
+      <Resource result={grant}>{(access) => access.mode === 'demo' ? <Player key={film.id} film={film} grant={access} /> :
+        <div className="player-shell"><Empty title="Playback setup is in progress" message="This film will be playable once the streaming provider is connected." /></div>
+      }</Resource>
       <div className="player-info flex flex-wrap items-end justify-between gap-4"><div><p className="eyebrow">{film.coupleNames} · {film.category}</p><h1>{film.title}</h1><p className="muted">{film.description}</p></div>
         {next && <Button to={`/app/watch/${next.id}`} variant="secondary"><Play size={16} />Next film</Button>}
       </div>

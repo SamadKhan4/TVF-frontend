@@ -6,6 +6,7 @@ import { useFeedback } from '../../app/context.js'
 import { useResource } from '../../hooks/useResource.js'
 import { useTable } from '../../hooks/useTable.js'
 import { date } from '../../utils/format.js'
+import { demoMode } from '../../app/runtime.js'
 
 export function InviteForm({ weddings, initialWedding }) {
   const [weddingId, setWeddingId] = useState(initialWedding || weddings[0]?.id || '')
@@ -18,9 +19,9 @@ export function InviteForm({ weddings, initialWedding }) {
   const submit = async (event) => {
     event.preventDefault()
     setBusy(true)
-    const invite = await mutate(`/weddings/${weddingId}/invitations`, { method: 'POST', body: { email, days: Number(days) } }, 'Demo invitation created.')
+    const invite = await mutate(`/weddings/${weddingId}/invitations`, { method: 'POST', body: { email, days: Number(days) } }, demoMode ? 'Demo invitation created.' : 'Invitation emailed.')
     if (invite) {
-      setLink(`/invite/${invite.token}`)
+      setLink(invite.token ? `/invite/${invite.token}` : null)
       setEmail('')
     }
     setBusy(false)
@@ -63,7 +64,7 @@ export default function Clients() {
   const columns = [
     ['Viewer', (invite) => <><span className="table-title">{invite.email}</span><span className="table-detail">{invite.coupleNames}</span></>],
     ['Expiration', (invite) => date(invite.expiresAt)], ['Status', (invite) => <Badge value={invite.status} />],
-    ['Action', (invite) => invite.status === 'pending' ? <div className="toolbar"><Link className="text-link" to={`/invite/${invite.token}`}>Preview</Link><Button variant="quiet" onClick={() => revoke(invite)}>Revoke</Button></div> : '—'],
+    ['Action', (invite) => invite.status === 'pending' ? <div className="toolbar">{invite.token && <Link className="text-link" to={`/invite/${invite.token}`}>Preview</Link>}<Button variant="quiet" onClick={() => revoke(invite)}>Revoke</Button></div> : '—'],
   ]
   return <><PageHeader title="Clients & invitations" description="Invite viewers and review access to each wedding." />
     <Resource result={weddings}>{({ items }) => <div className="dashboard-split mb-5">

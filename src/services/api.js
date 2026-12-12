@@ -1,10 +1,12 @@
-import { createMockApi } from './mockApi.js'
+import { createAdapter } from 'tvf-data-adapter'
 
-const adapter = createMockApi({ settings: window.localStorage, session: window.sessionStorage })
+const adapter = createAdapter()
+
 export const subscribe = adapter.subscribe
 export const getRevision = adapter.getRevision
 export const getUser = adapter.getUser
 export const tickUploads = adapter.tick
+export const initializeSession = () => adapter.initialize?.()
 export async function request(path, options) {
   const result = await adapter.request(path, options)
   if (result.success) return result.data

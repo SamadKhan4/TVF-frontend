@@ -40,7 +40,7 @@ function StudioManagement({ studio }) {
   }
   const toggle = () => {
     const active = studio.status === 'active'
-    confirm({ title: active ? 'Suspend this studio?' : 'Activate this studio?', message: active ? 'The studio and its viewers will lose access to its collections in demo mode.' : 'Studio access and eligible viewer access will be restored.', action: active ? 'Suspend studio' : 'Activate studio', destructive: active,
+    confirm({ title: active ? 'Suspend this studio?' : 'Activate this studio?', message: active ? 'The studio and its viewers will lose access to its collections.' : 'Studio access and eligible viewer access will be restored.', action: active ? 'Suspend studio' : 'Activate studio', destructive: active,
       run: () => mutate(`/admin/studios/${studio.id}`, { method: 'PATCH', body: { status: active ? 'suspended' : 'active' } }, active ? 'Studio suspended.' : 'Studio activated.'),
     })
   }
@@ -65,7 +65,7 @@ export function Users() {
   const admin = useUser()
   const toggle = (user) => {
     const active = user.status === 'active'
-    confirm({ title: active ? 'Suspend this account?' : 'Activate this account?', message: active ? `${user.email} will lose demo sign-in access.` : `${user.email} can sign in again.`, action: active ? 'Suspend account' : 'Activate account', destructive: active,
+    confirm({ title: active ? 'Suspend this account?' : 'Activate this account?', message: active ? `${user.email} will lose sign-in access.` : `${user.email} can sign in again.`, action: active ? 'Suspend account' : 'Activate account', destructive: active,
       run: () => mutate(`/admin/users/${user.id}`, { method: 'PATCH', body: { status: active ? 'suspended' : 'active' } }, 'Account status updated.'),
     })
   }

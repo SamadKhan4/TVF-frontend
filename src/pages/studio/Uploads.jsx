@@ -7,6 +7,7 @@ import { useFeedback } from '../../app/context.js'
 import { request } from '../../services/api.js'
 import { uploadScenarios } from '../../features/uploads/simulation.js'
 import { bytes, GB, timecode } from '../../utils/format.js'
+import { demoMode } from '../../app/runtime.js'
 
 const sample = { name: 'wedding-master-60gb.mp4', size: 60 * GB, lastModified: 0, type: 'video/mp4' }
 
@@ -55,12 +56,13 @@ function UploadWorkspace({ weddings, initialWedding }) {
   const [errors, setErrors] = useState([])
   const input = useRef(null)
   const { notify } = useFeedback()
-  const queue = useResource('/uploads')
   const info = useResource('/studio/me')
+  const enabled = demoMode || info.data?.uploadSimulation === true
+  const queue = useResource('/uploads', { pollEvery: enabled && !demoMode ? 1200 : 0 })
   const wedding = weddings.find((item) => item.id === weddingId)
   const currentCategory = wedding?.categories.includes(category) ? category : wedding?.categories[0] || ''
   const add = async (files) => {
-    if (!files.length || !wedding || !currentCategory || busy) return
+    if (!enabled || !files.length || !wedding || !currentCategory || busy) return
     setBusy(true)
     setErrors([])
     const problems = []
@@ -83,10 +85,10 @@ function UploadWorkspace({ weddings, initialWedding }) {
     } finally { setBusy(false) }
   }
   return <>
-    <div className="notice-strip"><AlertTriangle size={17} /><span>Demo upload manager. File selection uses name, type and size only. Transfers and processing are simulated.</span></div>
+    {enabled && <div className="notice-strip"><AlertTriangle size={17} /><span>Demo upload manager. File selection uses name, type and size only. Transfers and processing are simulated.</span></div>}
     <div className="dashboard-split mb-5">
       <Panel title="Queue films">
-        {wedding ? <>
+        {enabled && wedding ? <>
           <div className="form-grid mb-3">
             <Field label="Wedding collection">{(id) => <Select id={id} options={weddings.map((item) => [item.id, item.coupleNames])} value={weddingId} onChange={(event) => { setWeddingId(event.target.value); setCategory('') }} />}</Field>
             <Field label="Event category">{(id) => <Select id={id} options={wedding.categories} value={currentCategory} onChange={(event) => setCategory(event.target.value)} />}</Field>
@@ -103,7 +105,7 @@ function UploadWorkspace({ weddings, initialWedding }) {
             <Button variant="secondary" disabled={busy} onClick={() => add([sample])}><Upload size={16} />Simulate 60 GB file</Button>
           </div>
           {errors.length > 0 && <ul className="field-error mt-3 text-sm" role="alert">{errors.map((error, index) => <li key={`${index}-${error}`}>{error}</li>)}</ul>}
-        </> : <Empty title="Create a wedding to queue films"><Button to="/studio/weddings/new">New collection</Button></Empty>}
+        </> : enabled ? <Empty title="Create a wedding to queue films"><Button to="/studio/weddings/new">New collection</Button></Empty> : <Resource result={info}><Empty title="Film transfers are awaiting provider setup" /></Resource>}
       </Panel>
       <Panel title="Studio storage"><Resource result={info}>{(studio) => {
         const occupied = studio.usedBytes + studio.reservedBytes

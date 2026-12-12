@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Plus, Upload } from 'lucide-react'
 import { Badge, Button, DataTable, Empty, Field, PageHeader, Pagination, Panel, Resource, SearchInput, Select } from '../../components/ui/ui.jsx'
-import { artwork, categories } from '../../mocks/fixtures.js'
+import { artwork, categories } from '../../utils/catalog.js'
 import { useFeedback } from '../../app/context.js'
 import { useResource } from '../../hooks/useResource.js'
 import { useTable } from '../../hooks/useTable.js'
 import { date } from '../../utils/format.js'
+import { artSource } from '../../utils/artwork.js'
 import { AccessPanel, InviteForm } from './Clients.jsx'
 import { FilmTable } from './Videos.jsx'
 
@@ -16,7 +17,7 @@ const states = [['', 'All statuses'], ['draft', 'Draft'], ['published', 'Publish
 export function StudioWeddings() {
   const { q, setQ, filters, setFilter, setPage, result } = useTable('/weddings')
   const columns = [
-    ['Wedding', (wedding) => <div className="table-media"><img src={wedding.cover} alt="" /><div><Link className="table-title" to={`/studio/weddings/${wedding.id}`}>{wedding.coupleNames}</Link><span className="table-detail">{wedding.title}</span></div></div>],
+    ['Wedding', (wedding) => <div className="table-media"><img src={artSource(wedding.cover)} alt="" /><div><Link className="table-title" to={`/studio/weddings/${wedding.id}`}>{wedding.coupleNames}</Link><span className="table-detail">{wedding.title}</span></div></div>],
     ['Event date', (wedding) => date(wedding.eventDate)], ['Films', (wedding) => wedding.filmCount],
     ['Status', (wedding) => <Badge value={wedding.status} />],
     ['Action', (wedding) => <Button variant="quiet" to={`/studio/weddings/${wedding.id}/edit`}>Edit</Button>],
@@ -32,7 +33,7 @@ export function WeddingFormRoute({ editing = false }) {
   return editing ? <Resource result={result}>{(wedding) => <WeddingForm key={wedding.id} wedding={wedding} />}</Resource> : <WeddingForm />
 }
 function WeddingForm({ wedding }) {
-  const [values, setValues] = useState(() => wedding || { coupleNames: '', title: '', eventDate: '', location: '', description: '', cover: '/art/hero.webp', categories: [...categories] })
+  const [values, setValues] = useState(() => wedding ? { ...wedding, cover: wedding.cover || '/art/hero.webp' } : { coupleNames: '', title: '', eventDate: '', location: '', description: '', cover: '/art/hero.webp', categories: [...categories] })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const { mutate } = useFeedback()
@@ -61,7 +62,7 @@ function WeddingForm({ wedding }) {
         <Field label="Demo cover artwork">{(id) => <Select id={id} options={covers.map((cover) => [cover.src, cover.name])} {...field('cover')} />}</Field>
         <Field label="Visibility" value="Private · invitation only" readOnly />
       </div>
-      <img className="cover-preview" src={values.cover} alt="Selected collection cover" />
+      <img className="cover-preview" src={artSource(values.cover)} alt="Selected collection cover" />
       <fieldset className="field"><legend>Event categories</legend><div className="check-grid">{categories.map((category) =>
         <label className="check" key={category}><input type="checkbox" checked={values.categories.includes(category)} onChange={() => toggle(category)} />{category}</label>,
       )}</div>{error && <p className="field-error" role="alert">{error}</p>}</fieldset>
@@ -76,7 +77,7 @@ export function StudioWedding() {
   const { mutate, confirm } = useFeedback()
   const [tab, setTab] = useState('films')
   const remove = (wedding) => confirm({
-    title: 'Delete this collection?', message: `${wedding.coupleNames}’s demo films, invitations and viewer access will be removed together.`, action: 'Delete collection', destructive: true,
+    title: 'Delete this collection?', message: `${wedding.coupleNames}’s films, invitations and viewer access will be removed together.`, action: 'Delete collection', destructive: true,
     run: async () => { if (await mutate(`/weddings/${id}`, { method: 'DELETE' }, 'Collection deleted.')) navigate('/studio/weddings') },
   })
   const publish = (wedding) => {

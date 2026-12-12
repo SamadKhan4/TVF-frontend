@@ -4,6 +4,7 @@ import { ChevronRight, DoorOpen, Film, Menu, X } from 'lucide-react'
 import { Brand, Button, SearchInput } from '../ui/ui.jsx'
 import { useFeedback, useUser } from '../../app/context.js'
 import { queryPath } from '../../services/api.js'
+import { demoMode } from '../../app/runtime.js'
 
 export default function DashboardLayout({ area, items }) {
   const admin = area === 'admin'
@@ -60,7 +61,7 @@ export default function DashboardLayout({ area, items }) {
           <SearchInput value={q} onChange={setQ} title={admin ? 'Search studios' : 'Search studio weddings'} placeholder={admin ? 'Search studios and press Enter' : 'Search weddings and press Enter'} />
         </form>
         <details ref={profileMenu}><summary className="icon-button" aria-label="Account menu"><span className="avatar">{user.name.split(' ').slice(0, 2).map((part) => part[0]).join('')}</span></summary>
-          <div className="dash-menu"><Button to={base + '/settings'} variant="quiet" onClick={() => { profileMenu.current.open = false }}>Settings</Button><Button to="/login" variant="quiet">Switch demo role</Button><Button variant="quiet" onClick={signOut}><DoorOpen size={16} />Sign out</Button></div>
+          <div className="dash-menu"><Button to={base + '/settings'} variant="quiet" onClick={() => { profileMenu.current.open = false }}>Settings</Button>{demoMode && <Button to="/login" variant="quiet">Switch demo role</Button>}<Button variant="quiet" onClick={signOut}><DoorOpen size={16} />Sign out</Button></div>
         </details>
       </header>
       <main className="dash-content" id="dashboard-main"><Outlet /></main>
