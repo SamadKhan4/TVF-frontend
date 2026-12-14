@@ -88,15 +88,15 @@ export function AdminWeddings() {
 export function AdminVideos() {
   const { mutate, confirm } = useFeedback()
   const action = (film, retrying) => confirm({
-    title: retrying ? 'Retry this failed film?' : 'Delete failed film metadata?',
-    message: retrying ? `Start another simulated attempt for ${film.title}.` : `The failed demo record for ${film.title} will be removed.`,
-    action: retrying ? 'Retry film' : 'Delete film metadata', destructive: !retrying,
-    run: () => mutate(`/admin/videos/${film.id}${retrying ? '/retry' : ''}`, { method: retrying ? 'POST' : 'DELETE' }, retrying ? 'Demo retry started.' : 'Film metadata deleted.'),
+    title: retrying ? 'Retry this failed film?' : 'Delete this film?',
+    message: retrying ? `Check processing again for ${film.title}.` : `The film ${film.title} and its stored video will be removed.`,
+    action: retrying ? 'Retry film' : 'Delete film', destructive: !retrying,
+    run: () => mutate(`/admin/videos/${film.id}${retrying ? '/retry' : ''}`, { method: retrying ? 'POST' : 'DELETE' }, retrying ? 'Retry started.' : 'Film deletion scheduled.'),
   })
   const columns = [
     ['Film', (item) => <><span className="table-title">{item.title}</span><span className="table-detail">{item.coupleNames}</span></>],
     ['Studio', (item) => item.studioName], ['Source size', (item) => bytes(item.sizeBytes)], ['State', (item) => <Badge value={item.status} />],
-    ['Action', (item) => ['failed', 'cancelled'].includes(item.status) ? <div className="toolbar">{item.status === 'failed' && <Button variant="quiet" onClick={() => action(item, true)}>Retry</Button>}<Button variant="quiet" onClick={() => action(item, false)}>Delete</Button></div> : '—'],
+    ['Action', (item) => ['failed', 'cancelled'].includes(item.status) ? <div className="toolbar">{item.status === 'failed' && item.retryable !== false && <Button variant="quiet" onClick={() => action(item, true)}>Retry</Button>}<Button variant="quiet" onClick={() => action(item, false)}>Delete</Button></div> : '—'],
   ]
   return <ManagementList title="Films" description="Inspect source sizes and processing status across studios." path="/admin/videos" columns={columns} statuses={['ready', 'processing', 'uploading', 'paused', 'failed', 'cancelled']} />
 }

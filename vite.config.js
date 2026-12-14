@@ -23,7 +23,12 @@ export default defineConfig(({ mode }) => {
   }
   return {
     plugins: [react(), tailwindcss()],
-    resolve: { alias: { 'tvf-data-adapter': fileURLToPath(new URL(useDemo ? './src/services/demoAdapter.js' : './src/services/httpApi.js', import.meta.url)) } },
+    // Concurrent demo and API servers must not replace each other's optimized React modules.
+    cacheDir: `node_modules/.vite/${mode}`,
+    resolve: {
+      dedupe: ['react', 'react-dom'],
+      alias: { 'tvf-data-adapter': fileURLToPath(new URL(useDemo ? './src/services/demoAdapter.js' : './src/services/httpApi.js', import.meta.url)) },
+    },
     publicDir: useDemo ? 'public' : false,
     build: { outDir: mode === 'demo' ? 'dist-demo' : 'dist' },
   }

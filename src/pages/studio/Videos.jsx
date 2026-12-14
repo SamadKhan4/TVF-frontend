@@ -61,7 +61,10 @@ function FilmEdit({ film }) {
       <Field label="Description">{(id) => <textarea id={id} maxLength={800} {...field('description')} />}</Field>
       <Field label="Demo thumbnail">{(id) => <Select id={id} options={thumbnails.map((src) => [src, artwork.find((item) => item.src === src)?.name || 'Wedding cover'])} {...field('thumbnail')} />}</Field>
       <img className="cover-preview" src={artSource(values.thumbnail)} alt="Selected film thumbnail" />
-      <div className="form-actions"><Button variant="quiet" onClick={remove}>Delete film</Button>{film.status === 'ready' && <Button variant="secondary" onClick={publish}>{film.published ? 'Unpublish' : 'Publish film'}</Button>}<Button type="submit" disabled={busy}>Save film</Button></div>
+      <div className="form-actions"><Button variant="quiet" onClick={remove}>Delete film</Button>{film.status === 'ready' && <>
+        <Button variant="quiet" to={`/app/watch/${film.id}`}>Preview film</Button>
+        <Button variant="secondary" onClick={publish}>{film.published ? 'Unpublish' : 'Publish film'}</Button>
+      </>}<Button type="submit" disabled={busy}>Save film</Button></div>
     </form></Panel>
   </>
 }

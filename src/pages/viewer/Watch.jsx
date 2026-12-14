@@ -83,6 +83,66 @@ function Player({ film, grant }) {
   </section>
 }
 
+function BunnyPlayer({ film, grant, retry }) {
+  const frame = useRef(null)
+  const [failed, setFailed] = useState(false)
+  const url = new URL(grant.playbackUrl)
+  if (grant.resumeAtSeconds > 0) url.searchParams.set('t', String(grant.resumeAtSeconds))
+  const origin = url.origin
+
+  useEffect(() => {
+    const player = frame.current?.contentWindow
+    let position = 0
+    let saved = 0
+    const timeout = setTimeout(() => setFailed(true), 30000)
+    const save = () => {
+      if (position <= 0) return
+      saved = Date.now()
+      request(`/history/${film.id}`, { method: 'PUT', body: { lastPositionSeconds: position } }).catch(() => {})
+    }
+    // Subscribe using the Player.js message protocol and only accept events from this embed.
+    function receive(event) {
+      if (event.origin !== origin || event.source !== player) return
+      let message = event.data
+      if (typeof message === 'string') {
+        try { message = JSON.parse(message) } catch { return }
+      }
+      if (message?.context !== 'player.js') return
+      if (message.event === 'ready') {
+        clearTimeout(timeout)
+        for (const value of ['timeupdate', 'pause', 'ended', 'error']) {
+          player.postMessage(JSON.stringify({
+            context: 'player.js', version: '0.0.11', method: 'addEventListener', value, listener: film.id,
+          }), origin)
+        }
+      } else if (message.event === 'timeupdate' && Number.isFinite(message.value?.seconds)) {
+        position = Math.round(message.value.seconds)
+        if (Date.now() - saved > 15000) save()
+      } else if (message.event === 'pause') save()
+      else if (message.event === 'ended') {
+        position = grant.durationSeconds
+        save()
+      } else if (message.event === 'error') setFailed(true)
+    }
+    window.addEventListener('message', receive)
+    window.addEventListener('pagehide', save)
+    return () => {
+      clearTimeout(timeout)
+      window.removeEventListener('message', receive)
+      window.removeEventListener('pagehide', save)
+      save()
+    }
+  }, [film.id, grant.durationSeconds, origin])
+
+  return <section className="player-shell" aria-label="Wedding film player">
+    {failed ? <Empty title="This film couldn’t load"><Button onClick={retry}>Retry playback</Button></Empty> :
+      <div className={`player-frame ${film.category === 'Shorts' ? 'player-frame-portrait' : ''}`}>
+        <iframe ref={frame} title={film.title} src={url.href} className="block h-full w-full border-0"
+          referrerPolicy="origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+      </div>}
+  </section>
+}
+
 export default function Watch() {
   const { videoId } = useParams()
   const grant = useResource(`/videos/${videoId}/play`, { live: false })
@@ -94,9 +154,11 @@ export default function Watch() {
     const next = related.find((item) => item.sortOrder > film.sortOrder)
     return <>
       <Link className="button button-quiet mb-3" to={`/app/weddings/${film.weddingId}`}><ChevronLeft size={17} />Back to collection</Link>
-      <Resource result={grant}>{(access) => access.mode === 'demo' ? <Player key={film.id} film={film} grant={access} /> :
-        <div className="player-shell"><Empty title="Playback setup is in progress" message="This film will be playable once the streaming provider is connected." /></div>
-      }</Resource>
+      <Resource result={grant}>{(access) => {
+        if (access.mode === 'bunny') return <BunnyPlayer key={film.id} film={film} grant={access} retry={grant.retry} />
+        if (access.mode === 'demo') return <Player key={film.id} film={film} grant={access} />
+        return <div className="player-shell"><Empty title="Playback setup is in progress" message="This film will be playable once the streaming provider is connected." /></div>
+      }}</Resource>
       <div className="player-info flex flex-wrap items-end justify-between gap-4"><div><p className="eyebrow">{film.coupleNames} · {film.category}</p><h1>{film.title}</h1><p className="muted">{film.description}</p></div>
         {next && <Button to={`/app/watch/${next.id}`} variant="secondary"><Play size={16} />Next film</Button>}
       </div>

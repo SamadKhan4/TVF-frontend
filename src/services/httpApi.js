@@ -53,10 +53,11 @@ export function createAdapter() {
     if (stale !== null && accessToken && stale !== accessToken) return Promise.resolve(true)
     if (!refreshInFlight) refreshInFlight = withSessionLock(async () => {
       if (stale !== null && accessToken && stale !== accessToken) return true
-      const result = await send('/auth/refresh', { method: 'POST' }, false)
+      const path = stale === null ? '/auth/refresh?optional=1' : '/auth/refresh'
+      const result = await send(path, { method: 'POST' }, false)
       if (result.success) setSession(result.data)
       else if (result.status === 401) setSession(null)
-      return result.success
+      return result.success && Boolean(accessToken)
     }).finally(() => { refreshInFlight = null })
     return refreshInFlight
   }

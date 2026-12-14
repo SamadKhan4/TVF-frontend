@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test'
 
-const port = 5173
+const port = 55173
 const baseURL = `http://localhost:${port}`
 export default defineConfig({
   testDir: './e2e',
@@ -8,5 +8,5 @@ export default defineConfig({
   workers: 2,
   fullyParallel: true,
   use: { baseURL, channel: 'chrome', trace: 'retain-on-failure' },
-  webServer: { command: `npm run dev -- --port ${port} --strictPort`, url: baseURL, reuseExistingServer: true },
+  webServer: { command: `npm run dev:demo -- --port ${port} --strictPort`, url: baseURL },
 })
